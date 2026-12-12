@@ -1,6 +1,6 @@
 --[[
  R1K0V
- PhantomWare Loader
+ R1K0V-HUB Loader
  Updated: 12/12/2026
  Repo: https://github.com/R1K0Vsx/Loader
  Pulls: PhantomForcesMain/Bootstrap.luau -> Main.luau (which pulls ImDrawing + Lib)
@@ -32,6 +32,14 @@ local Repo = {
     Owner = "R1K0Vsx",
     Branch = "main",
 }
+
+--[[ Branding — editá estas dos líneas --------------------------------
+     HubName: título del loader y de los avisos.
+     DiscordInvite: vacío oculta el botón del footer. Pegá tu invitación
+     acá (ej: "discord.gg/tuservidor") y el botón vuelve a aparecer.
+--------------------------------------------------------------------]]
+local HubName = "R1K0V-HUB"
+local DiscordInvite = ""
 
 local function Raw(Repository, Path)
     return string.format("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/%s", Repo.Owner, Repository, Repo.Branch, Path)
@@ -409,7 +417,7 @@ local Header = Create("Frame", {
 Corner(Header, 12)
 Square(Header, true, 12)
 Divider(Header, UDim2.new(0, 0, 1, -1))
-Label({Text = "PhantomWare | Loader", TextSize = 16, FontFace = Fonts.Medium, Position = UDim2.fromOffset(20, 1), Size = UDim2.new(1, -66, 1, 0)}, Header)
+Label({Text = HubName .. " | Loader", TextSize = 16, FontFace = Fonts.Medium, Position = UDim2.fromOffset(20, 1), Size = UDim2.new(1, -66, 1, 0)}, Header)
 
 local CloseButton = Create("TextButton", {
     Name = "CloseButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
@@ -904,7 +912,7 @@ LoadButton.Activated:Connect(function()
         if not Ok then
             Shared.ns__PhantomWare__Executed = false
             if Unloading then
-                warn("[PhantomWare/Loader] " .. tostring(ErrorMessage))
+                warn("[R1K0V-HUB/Loader] " .. tostring(ErrorMessage))
                 return
             end
 
@@ -912,10 +920,10 @@ LoadButton.Activated:Connect(function()
             LoadButton.Interactable = true
             LoadButton.Text = "Load failed - retry"
             Tween(LoadButton, 0.12, {TextTransparency = 0}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-            warn("[PhantomWare/Loader] " .. tostring(ErrorMessage))
+            warn("[R1K0V-HUB/Loader] " .. tostring(ErrorMessage))
             pcall(function()
                 game:GetService("StarterGui"):SetCore("SendNotification", {
-                    Title = "PhantomWare", Text = "Load failed - check the console (F9).", Duration = 5,
+                    Title = HubName, Text = "Load failed - check the console (F9).", Duration = 5,
                 })
             end)
             return
@@ -947,12 +955,17 @@ local Username = Label({Text = LocalPlayer.DisplayName, TextSize = 13, FontFace 
 local Discord = Create("TextButton", {
     Name = "DiscordInviteButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
     AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Colors.Panel, BackgroundTransparency = 0.86,
-    BorderSizePixel = 0, Text = "discord.gg/DsGCKtxxEN", TextSize = 13, FontFace = Fonts.Medium,
+    BorderSizePixel = 0, Text = DiscordInvite, TextSize = 13, FontFace = Fonts.Medium,
     TextColor3 = Colors.Muted, AutoButtonColor = false, ZIndex = 2,
 }, Footer)
 
 Corner(Discord, 10)
 Create("UIPadding", {PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7)}, Discord)
+
+if DiscordInvite == "" then
+    Discord.Visible = false
+    Username.Size = UDim2.new(1, -20, 1, 0)
+end
 local DiscordStroke = Stroke(Discord, Colors.BorderSoft, 1, 0.5)
 
 BindHover(Discord, {
