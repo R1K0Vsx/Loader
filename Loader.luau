@@ -3,7 +3,7 @@
  PhantomWare Loader
  Updated: 12/12/2026
  Repo: https://github.com/R1K0Vsx/Loader
- Pulls: PhantomForcesMain/Main.luau (which pulls ImDrawing + Lib)
+ Pulls: PhantomForcesMain/Bootstrap.luau -> Main.luau (which pulls ImDrawing + Lib)
 ]]
 
 repeat task.wait() until game:IsLoaded()
@@ -43,8 +43,8 @@ end
 
 local Sources = {
     PhantomForces = {
-        Main = Raw("PhantomForcesMain", "Main.luau"),
-        Mirrors = {Mirror("PhantomForcesMain", "Main.luau")},
+        Entry = Raw("PhantomForcesMain", "Bootstrap.luau"),
+        Mirrors = {Mirror("PhantomForcesMain", "Bootstrap.luau")},
     },
 }
 
@@ -168,10 +168,10 @@ local GameData = {
         StatusColor = Colors.Green,
         Date = "12/12/2026",
         ChangelogNote = "Finally, an update after a month.",
-        Source = Sources.PhantomForces.Main,
+        Source = Sources.PhantomForces.Entry,
         Mirrors = Sources.PhantomForces.Mirrors,
         Changelog = {
-            {"!", "Loader now pulls Main, UI and ImDrawing from their own repositories"},
+            {"!", "Loader now runs the Phantom Forces bootstrap; Main, UI and ImDrawing load from their own repositories"},
             {"+", "No Weapon Weight [Option to Ignore ADS - Weapon Mods]"},
             {"+", "Tung Tung Sahur [Only visible in Third Person - Extras]"},
             {"!", "Now when you use any Client-Side Unlock, the page will automatically refresh"},
