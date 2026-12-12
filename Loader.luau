@@ -1,5 +1,9 @@
 --[[
  R1K0V
+ PhantomWare Loader
+ Updated: 12/12/2026
+ Repo: https://github.com/R1K0Vsx/Loader
+ Pulls: PhantomForcesMain/Main.luau (which pulls ImDrawing + Lib)
 ]]
 
 repeat task.wait() until game:IsLoaded()
@@ -19,6 +23,75 @@ local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local CoreGui = Protected[game:GetService("CoreGui")]
 local LocalPlayer = Players.LocalPlayer
+
+--[[ Wiring — single place to move the repos --------------------------
+     Every payload URL is derived from Owner/Branch. If the account or
+     branch ever changes, this table is the only edit needed.
+---------------------------------------------------------------------]]
+local Repo = {
+    Owner = "R1K0Vsx",
+    Branch = "main",
+}
+
+local function Raw(Repository, Path)
+    return string.format("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/%s", Repo.Owner, Repository, Repo.Branch, Path)
+end
+
+local function Mirror(Repository, Path)
+    return string.format("https://github.com/%s/%s/raw/refs/heads/%s/%s", Repo.Owner, Repository, Repo.Branch, Path)
+end
+
+local Sources = {
+    PhantomForces = {
+        Main = Raw("PhantomForcesMain", "Main.luau"),
+        Mirrors = {Mirror("PhantomForcesMain", "Main.luau")},
+    },
+}
+
+local function CacheBusted(Url)
+    return Url .. (string.find(Url, "?", 1, true) and "&" or "?") .. "v=" .. tostring(os.time())
+end
+
+local function Fetch(Label, Urls)
+    local LastError = "no source"
+    for _,Url in ipairs(Urls) do
+        local Ok, Body = pcall(function()
+            return game:HttpGet(CacheBusted(Url))
+        end)
+
+        if Ok and type(Body) == "string" and #Body > 0 then
+            return Body
+        end
+
+        LastError = if Ok then "empty response" else tostring(Body)
+    end
+
+    return nil, string.format("%s: %s", Label, LastError)
+end
+
+local function Run(Label, Urls)
+    local Source, FetchError = Fetch(Label, Urls)
+    if not Source then
+        return false, FetchError
+    end
+
+    local Compiler = loadstring or load
+    if type(Compiler) ~= "function" then
+        return false, Label .. ": executor has no loadstring"
+    end
+
+    local Chunk, CompileError = Compiler(Source, "=" .. Label)
+    if not Chunk then
+        return false, string.format("%s: %s", Label, tostring(CompileError))
+    end
+
+    local Ok, RunError = pcall(Chunk)
+    if not Ok then
+        return false, string.format("%s: %s", Label, tostring(RunError))
+    end
+
+    return true
+end
 
 local Config = {
     Width = 700,
@@ -93,9 +166,12 @@ local GameData = {
         BaseColor = Color3.fromRGB(24, 24, 27),
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
-        Date = "12/6/2026",
+        Date = "12/12/2026",
         ChangelogNote = "Finally, an update after a month.",
+        Source = Sources.PhantomForces.Main,
+        Mirrors = Sources.PhantomForces.Mirrors,
         Changelog = {
+            {"!", "Loader now pulls Main, UI and ImDrawing from their own repositories"},
             {"+", "No Weapon Weight [Option to Ignore ADS - Weapon Mods]"},
             {"+", "Tung Tung Sahur [Only visible in Third Person - Extras]"},
             {"!", "Now when you use any Client-Side Unlock, the page will automatically refresh"},
@@ -808,7 +884,44 @@ LoadButton.Activated:Connect(function()
 
         LoadButton.Text = "Loading..."
         Tween(LoadButton, 0.12, {TextTransparency = 0}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/" .. string.gsub(GameData[Selected].Name, " ", "") .. "/Loader.luau"))()
+
+        local Entry = GameData[Selected]
+        local Urls = {}
+        if Entry.Source then
+            table.insert(Urls, Entry.Source)
+            for _,Url in ipairs(Entry.Mirrors or {}) do
+                table.insert(Urls, Url)
+            end
+        end
+
+        local Ok, ErrorMessage
+        if #Urls > 0 then
+            Ok, ErrorMessage = Run(Entry.Name, Urls)
+        else
+            Ok, ErrorMessage = false, "no source configured"
+        end
+
+        if not Ok then
+            Shared.ns__PhantomWare__Executed = false
+            if Unloading then
+                warn("[PhantomWare/Loader] " .. tostring(ErrorMessage))
+                return
+            end
+
+            Loading = false
+            LoadButton.Interactable = true
+            LoadButton.Text = "Load failed - retry"
+            Tween(LoadButton, 0.12, {TextTransparency = 0}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+            warn("[PhantomWare/Loader] " .. tostring(ErrorMessage))
+            pcall(function()
+                game:GetService("StarterGui"):SetCore("SendNotification", {
+                    Title = "PhantomWare", Text = "Load failed - check the console (F9).", Duration = 5,
+                })
+            end)
+            return
+        end
+
+        Unload()
     end)
 end)
 
