@@ -8,10 +8,10 @@
 
 repeat task.wait() until game:IsLoaded()
 local Shared = if getgenv then (getgenv() or _G) else _G
-if Shared.ns__PhantomWare__Loader then
+if Shared.R1K0V__Loader then
     return
 end
-Shared.ns__PhantomWare__Loader = true
+Shared.R1K0V__Loader = true
 
 local Protected = setmetatable({clonerefFunction = cloneref or clone_ref or clonereference or clone_reference}, {__index = function(self, Object)
     local Success, Result = pcall(self.clonerefFunction, Object)
@@ -33,13 +33,10 @@ local Repo = {
     Branch = "main",
 }
 
---[[ Branding — editá estas dos líneas --------------------------------
+--[[ Branding — editá esta línea --------------------------------------
      HubName: título del loader y de los avisos.
-     DiscordInvite: vacío oculta el botón del footer. Pegá tu invitación
-     acá (ej: "discord.gg/tuservidor") y el botón vuelve a aparecer.
 --------------------------------------------------------------------]]
 local HubName = "R1K0V-HUB"
-local DiscordInvite = ""
 
 local function Raw(Repository, Path)
     return string.format("https://raw.githubusercontent.com/%s/%s/refs/heads/%s/%s", Repo.Owner, Repository, Repo.Branch, Path)
@@ -126,8 +123,8 @@ local SideSize = Vector2.new(math.round(Config.Card.X * Config.SideScale), math.
 local SideTop = Config.FocusedTop + math.round((Config.Card.Y - SideSize.Y) * 0.5)
 
 local Presets = {
-    Desktop = {Arrow = Vector2.new(40, 38), ArrowInset = 14, Dot = 18, Close = 40, CloseIcon = 22, Discord = 28, Button = 40},
-    Mobile = {Arrow = Vector2.new(42, 44), ArrowInset = 8, Dot = 24, Close = 44, CloseIcon = 24, Discord = 36, Button = 44},
+    Desktop = {Arrow = Vector2.new(40, 38), ArrowInset = 14, Dot = 18, Close = 40, CloseIcon = 22, Button = 40},
+    Mobile = {Arrow = Vector2.new(42, 44), ArrowInset = 8, Dot = 24, Close = 44, CloseIcon = 24, Button = 44},
 }
 
 local Fonts = {
@@ -153,7 +150,6 @@ local Colors = {
     IconMuted = Color3.fromRGB(175, 175, 180),
     CloseHover = Color3.fromRGB(220, 220, 224),
     ButtonPress = Color3.fromRGB(31, 30, 36),
-    DiscordHover = Color3.fromRGB(18, 18, 20),
 }
 
 local Assets = {
@@ -340,7 +336,7 @@ local function Artwork(Parent, Data, Size, Radius)
 end
 
 local ScreenGui = Create("ScreenGui", {
-    Name = "ns__PhantomWare__Loader", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+    Name = "R1K0V__Loader", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100,
 }, CoreGui)
 
@@ -360,7 +356,7 @@ local WindowScale = Create("UIScale", {Scale = 1}, Window)
 
 local Connections = {}
 ScreenGui.Destroying:Connect(function()
-    Shared.ns__PhantomWare__Loader, Unloading = nil, true
+    Shared.R1K0V__Loader, Unloading = nil, true
     for _,Connection in Connections do
         Connection:Disconnect()
     end
@@ -370,7 +366,7 @@ local function Unload()
     if Unloading then
         return
     end
-    Shared.ns__PhantomWare__Loader, Unloading = nil, true
+    Shared.R1K0V__Loader, Unloading = nil, true
 
     for _,Object in Window:QueryDescendants("GuiObject, UIStroke, UIShadow") do
         local Goal = {}
@@ -910,7 +906,7 @@ LoadButton.Activated:Connect(function()
         end
 
         if not Ok then
-            Shared.ns__PhantomWare__Executed = false
+            Shared.R1K0V__Executed = false
             if Unloading then
                 warn("[R1K0V-HUB/Loader] " .. tostring(ErrorMessage))
                 return
@@ -951,76 +947,7 @@ local Avatar = Create("ImageLabel", {
 Corner(Avatar, 15)
 Stroke(Avatar, Color3.fromRGB(82, 82, 88), 1, 0.2)
 
-local Username = Label({Text = LocalPlayer.DisplayName, TextSize = 13, FontFace = Fonts.Medium, Position = UDim2.fromOffset(55, -2), Size = UDim2.new(1, -300, 1, 0), ZIndex = 2}, Footer)
-local Discord = Create("TextButton", {
-    Name = "DiscordInviteButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
-    AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Colors.Panel, BackgroundTransparency = 0.86,
-    BorderSizePixel = 0, Text = DiscordInvite, TextSize = 13, FontFace = Fonts.Medium,
-    TextColor3 = Colors.Muted, AutoButtonColor = false, ZIndex = 2,
-}, Footer)
-
-Corner(Discord, 10)
-Create("UIPadding", {PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7)}, Discord)
-
-if DiscordInvite == "" then
-    Discord.Visible = false
-    Username.Size = UDim2.new(1, -20, 1, 0)
-end
-local DiscordStroke = Stroke(Discord, Colors.BorderSoft, 1, 0.5)
-
-BindHover(Discord, {
-    Fx(Discord, "BackgroundTransparency", 0.86, 0.15, 0.05),
-    Fx(Discord, "BackgroundColor3", Colors.Panel, Colors.DiscordHover, Colors.ButtonPress),
-    Fx(Discord, "TextColor3", Colors.Muted, Colors.Text),
-    Fx(DiscordStroke, "Color", Colors.BorderSoft, Colors.Border, Colors.Border),
-    Fx(DiscordStroke, "Transparency", 0.5, 0.15, 0.05),
-})
-
-Discord:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-    Username.Size = UDim2.new(1, -(Discord.AbsoluteSize.X + 80), 1, 0)
-end)
-
-local ActivePopup
-Discord.Activated:Connect(function()
-    local Message = if pcall(setclipboard or set_clipboard, Discord.Text) then "Copied." else "Failed to copy."
-    if ActivePopup then
-        ActivePopup:Destroy()
-    end
-
-    local Popup = Label({Name = "DiscordCopyPopup", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, Position = UDim2.new(
-        0.5, 0, 0.5, -8
-    ), BackgroundColor3 = Colors.Panel, BackgroundTransparency = 1, Text = Message, TextSize = 12, TextTransparency = 1, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 200,}, Discord)
-
-    Corner(Popup, 7)
-    Create("UIPadding", {
-        PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4),
-        PaddingBottom = UDim.new(0, 4),
-    }, Popup)
-
-    local PopupStroke = Stroke(Popup, Colors.BorderSoft, 1, 1)
-    local function Fade(Transparency)
-        Tween(Popup, 0.1, {BackgroundTransparency = Transparency, TextTransparency = Transparency})
-        Tween(PopupStroke, 0.1, {Transparency = Transparency})
-    end
-
-    ActivePopup = Popup
-    Fade(0)
-
-    task.delay(0.45, function()
-        if ActivePopup ~= Popup then
-            return
-        end
-
-        Fade(1)
-
-        task.delay(0.1, function()
-            if ActivePopup == Popup then
-                ActivePopup = nil
-            end
-            Popup:Destroy()
-        end)
-    end)
-end)
+local Username = Label({Text = LocalPlayer.DisplayName, TextSize = 13, FontFace = Fonts.Medium, Position = UDim2.fromOffset(55, -2), Size = UDim2.new(1, -20, 1, 0), ZIndex = 2}, Footer)
 
 task.spawn(function()
     local Success, Thumbnail = pcall(function()
@@ -1123,7 +1050,6 @@ local function UpdateLayout()
 
     CloseButton.Size = UDim2.fromOffset(Preset.Close, Preset.Close)
     CloseIcon.Size = UDim2.fromOffset(Preset.CloseIcon, Preset.CloseIcon)
-    Discord.Size = UDim2.new(0, 0, 0, Preset.Discord)
 
     local ArtWidth = math.min(260, WindowWidth - 28)
     local ArtHeight = math.max(96, math.min(188, ArtWidth * 0.84, (WindowHeight - Config.Bar * 2 - 24) * 0.3))
