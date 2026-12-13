@@ -134,22 +134,22 @@ local Fonts = {
 }
 
 local Colors = {
-    Window = Color3.fromRGB(15, 15, 17),
-    Bar = Color3.fromRGB(20, 20, 20),
-    Panel = Color3.fromRGB(30, 30, 33),
-    Border = Color3.fromRGB(65, 65, 70),
-    BorderSoft = Color3.fromRGB(48, 48, 52),
-    Accent = Color3.fromRGB(150, 150, 158),
-    AccentLight = Color3.fromRGB(215, 215, 220),
-    Text = Color3.fromRGB(236, 236, 238),
-    Muted = Color3.fromRGB(150, 150, 155),
-    MutedDark = Color3.fromRGB(110, 110, 116),
+    Window = Color3.fromRGB(0, 0, 0),
+    Bar = Color3.fromRGB(0, 0, 0),
+    Panel = Color3.fromRGB(6, 6, 6),
+    Border = Color3.fromRGB(44, 44, 44),
+    BorderSoft = Color3.fromRGB(22, 22, 22),
+    Accent = Color3.fromRGB(235, 235, 235),
+    AccentLight = Color3.fromRGB(255, 255, 255),
+    Text = Color3.fromRGB(242, 242, 242),
+    Muted = Color3.fromRGB(158, 158, 158),
+    MutedDark = Color3.fromRGB(82, 82, 82),
     Green = Color3.fromRGB(118, 211, 158),
     Changed = Color3.fromRGB(100, 162, 232),
     Removed = Color3.fromRGB(224, 108, 117),
-    IconMuted = Color3.fromRGB(175, 175, 180),
-    CloseHover = Color3.fromRGB(220, 220, 224),
-    ButtonPress = Color3.fromRGB(31, 30, 36),
+    IconMuted = Color3.fromRGB(210, 210, 210),
+    CloseHover = Color3.fromRGB(255, 255, 255),
+    ButtonPress = Color3.fromRGB(24, 24, 24),
 }
 
 local Assets = {
@@ -157,7 +157,6 @@ local Assets = {
     ChevronRight = "rbxassetid://101123073939577",
     ComingSoon = "rbxassetid://76052622444695",
     PhantomForces = "rbxassetid://92837251516355",
-    SniperArena = "rbxassetid://114311452204857",
     Close = "rbxassetid://137780448766135",
 }
 
@@ -167,7 +166,7 @@ local GameData = {
         DisplayName = "Phantom Forces [PC]",
         ShortName = "PF",
         ImageAsset = Assets.PhantomForces,
-        BaseColor = Color3.fromRGB(24, 24, 27),
+        BaseColor = Color3.fromRGB(8, 8, 8),
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
         Date = "12/12/2026",
@@ -189,19 +188,6 @@ local GameData = {
             {"!", "Fixed Tooltips not showing on some labels"},
             {"!", "Fixed Config saving/loading issues"},
         }
-    },
-    {
-        Name = "Sniper Arena",
-        ShortName = "SA",
-        ImageAsset = Assets.SniperArena,
-        ComingSoon = true,
-        ComingSoonImage = Assets.ComingSoon,
-        BaseColor = Color3.fromRGB(24, 24, 27),
-        Status = "[ Undetected ]",
-        StatusColor = Colors.Green,
-        Date = "TBA",
-        ChangelogNote = "Unreleased.",
-        Changelog = {}
     },
 }
 
@@ -441,6 +427,56 @@ local PageContainer = Create("Frame", {
     BackgroundColor3 = Colors.Window, BorderSizePixel = 0, ClipsDescendants = true,
 }, Window)
 
+--[[ Fondo — partículas blancas pequeñas ---------------------------------
+     Capa transparente detrás del contenido. Cada punto sube con una deriva
+     horizontal mínima y se apaga antes de reciclarse arriba.
+---------------------------------------------------------------------]]
+local ParticleField = Create("Frame", {
+    Name = "ParticleField", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+    ClipsDescendants = true, Active = false, ZIndex = 0,
+}, PageContainer)
+
+local ParticleRandom = Random.new()
+for Index = 1, 48 do
+    local DotSize = ParticleRandom:NextInteger(1, 3)
+    local Particle = Create("Frame", {
+        Name = "Particle" .. Index,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.fromScale(ParticleRandom:NextNumber(), ParticleRandom:NextNumber()),
+        Size = UDim2.fromOffset(DotSize, DotSize),
+        Active = false,
+        ZIndex = 0,
+    }, ParticleField)
+
+    Corner(Particle, DotSize)
+
+    task.spawn(function()
+        while Particle.Parent and not Unloading do
+            local StartX, StartY = ParticleRandom:NextNumber(), ParticleRandom:NextNumber()
+            local Drift = ParticleRandom:NextNumber(-0.07, 0.07)
+            local Rise = ParticleRandom:NextNumber(0.2, 0.45)
+            local Duration = ParticleRandom:NextNumber(7, 15)
+
+            Particle.Position = UDim2.fromScale(StartX, StartY)
+            Particle.BackgroundTransparency = ParticleRandom:NextNumber(0.55, 0.9)
+
+            Tween(Particle, Duration, {
+                Position = UDim2.fromScale(StartX + Drift, StartY - Rise),
+                BackgroundTransparency = 1,
+            }, Enum.EasingStyle.Linear)
+
+            task.wait(Duration)
+
+            if not Particle.Parent or Unloading then
+                break
+            end
+        end
+    end)
+end
+
 local GamesPage = Create("Frame", {
     Name = "GamesPage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 }, PageContainer)
@@ -647,6 +683,12 @@ for _,Direction in {-1, 1} do
     table.insert(Arrows, {Button = Button, Direction = Direction})
 end
 
+if #GameData < 2 then
+    for _,Arrow in Arrows do
+        Arrow.Button.Visible = false
+    end
+end
+
 local Pagination = Create("Frame", {
     Name = "Pagination", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9),
     Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1,
@@ -676,6 +718,8 @@ for Index, Data in ipairs(GameData) do
         Select(Index, if Index > Selected then 1 else -1)
     end)
 end
+
+Pagination.Visible = #GameData > 1
 
 local Content = Create("ScrollingFrame", {
     Name = "DetailsContent", Position = UDim2.fromOffset(13, 12), Size = UDim2.new(1, -26, 1, -12),
